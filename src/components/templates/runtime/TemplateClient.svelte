@@ -18,6 +18,13 @@
   const shadeEl = document.getElementById('shade') as HTMLDivElement | null;
   const pEl = document.getElementById('paragraph') as HTMLElement | null;
   const cEl = document.getElementById('credit') as HTMLElement | null;
+  const textBlockEl = document.getElementById('main-text-block') as HTMLElement | null;
+
+  function alignParagraphCenter() {
+    const centerY = Number(textBlockEl?.dataset.paragraphCenterY);
+    if (!textBlockEl || !pEl || !Number.isFinite(centerY)) return;
+    textBlockEl.style.top = `${centerY - pEl.getBoundingClientRect().height / 2}px`;
+  }
 
   const waitForFonts = () =>
     // @ts-expect-error: older DOM typings
@@ -181,7 +188,6 @@
         if (pEl) {
           pEl.textContent = data.paragraph ?? '';
           if (typeof data.textSize === 'number') {
-            const textBlockEl = document.getElementById('main-text-block') as HTMLElement | null;
             if (textBlockEl?.dataset.alignFirstLineToLogo === 'true') {
               textBlockEl.style.fontSize = `${data.textSize}px`;
               pEl.style.fontSize = 'inherit';
@@ -189,6 +195,7 @@
               pEl.style.fontSize = `${data.textSize}px`;
             }
           }
+          alignParagraphCenter();
         }
         if (cEl) {
           const creditPrefix = cEl.dataset.creditPrefix ?? 'foto';

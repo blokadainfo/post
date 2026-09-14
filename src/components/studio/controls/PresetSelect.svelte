@@ -3,7 +3,8 @@
 </script>
 
 <script lang="ts">
-  type PresetOption = { path: string; name: string };
+  type PresetOption = { path: string; name: string; category: string };
+  type PresetGroup = { category: string; options: PresetOption[] };
 
   let { label, value, options, onChange } = $props<{
     label: string;
@@ -22,6 +23,17 @@
 
   const selectedLabel = $derived(
     options.find((template: PresetOption) => template.path === value)?.name ?? 'Select preset'
+  );
+  const groups = $derived(
+    options.reduce<PresetGroup[]>((result, option) => {
+      const group = result.find((item) => item.category === option.category);
+      if (group) {
+        group.options.push(option);
+      } else {
+        result.push({ category: option.category, options: [option] });
+      }
+      return result;
+    }, [])
   );
 
   function syncHighlightedOption() {
@@ -133,15 +145,24 @@
 <div class="flex flex-col gap-2">
   <span class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">{label}</span>
 
-  <div class="hidden min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:gap-2">
-    {#each options as template (template.path)}
-      <button
-        type="button"
-        class={`w-full cursor-pointer rounded-[0.85rem] border px-4 py-3 text-left text-[0.82rem] leading-tight text-neutral-200 transition-colors duration-150 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset ${template.path === value ? 'border-neutral-400 bg-neutral-100 text-neutral-950' : 'border-neutral-700 bg-black/75'}`}
-        onclick={() => onChange(template.path)}
-      >
-        {template.name}
-      </button>
+  <div class="hidden min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:gap-5">
+    {#each groups as group (group.category)}
+      <section class="flex flex-col gap-2">
+        {#if groups.length > 1}
+          <h3 class="m-0 text-[0.67rem] font-medium tracking-[0.12em] text-neutral-500 uppercase">
+            {group.category}
+          </h3>
+        {/if}
+        {#each group.options as template (template.path)}
+          <button
+            type="button"
+            class={`w-full cursor-pointer rounded-[0.85rem] border px-4 py-3 text-left text-[0.82rem] leading-tight text-neutral-200 transition-colors duration-150 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset ${template.path === value ? 'border-neutral-400 bg-neutral-100 text-neutral-950' : 'border-neutral-700 bg-black/75'}`}
+            onclick={() => onChange(template.path)}
+          >
+            {template.name}
+          </button>
+        {/each}
+      </section>
     {/each}
   </div>
 
@@ -183,27 +204,37 @@
         class="absolute bottom-[calc(100%+0.5rem)] left-0 z-20 flex max-h-[9.75rem] w-full flex-col overflow-y-auto rounded-[0.85rem] border border-neutral-800 bg-neutral-950/98 p-2 backdrop-blur-[14px]"
         onkeydown={handleMenuKeydown}
       >
-        {#each options as template, index (template.path)}
-          <button
-            bind:this={optionEls[index]}
-            id={`${menuId}-option-${index}`}
-            type="button"
-            data-drawer-no-drag
-            role="option"
-            aria-selected={template.path === value}
-            tabindex={highlightedIndex === index ? 0 : -1}
-            class={`flex w-full cursor-pointer items-center justify-between rounded-[0.7rem] px-3 py-2 text-left text-sm focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset ${template.path === value ? 'bg-neutral-100 text-neutral-950' : 'text-neutral-200 hover:bg-white/8'} ${highlightedIndex === index && template.path !== value ? 'bg-white/8' : ''}`}
-            onfocus={() => handleOptionFocus(index)}
-            onclick={() => selectValue(template.path)}
-            onkeydown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                selectValue(template.path);
-              }
-            }}
-          >
-            <span>{template.name}</span>
-          </button>
+        {#each groups as group (group.category)}
+          {#if groups.length > 1}
+            <div
+              class="mt-2 px-3 pt-2 pb-2 text-[0.65rem] font-medium tracking-[0.12em] text-neutral-500 uppercase first:mt-0"
+            >
+              {group.category}
+            </div>
+          {/if}
+          {#each group.options as template (template.path)}
+            {@const index = options.findIndex((option) => option.path === template.path)}
+            <button
+              bind:this={optionEls[index]}
+              id={`${menuId}-option-${index}`}
+              type="button"
+              data-drawer-no-drag
+              role="option"
+              aria-selected={template.path === value}
+              tabindex={highlightedIndex === index ? 0 : -1}
+              class={`flex w-full cursor-pointer items-center justify-between rounded-[0.7rem] px-3 py-2 text-left text-sm focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset ${template.path === value ? 'bg-neutral-100 text-neutral-950' : 'text-neutral-200 hover:bg-white/8'} ${highlightedIndex === index && template.path !== value ? 'bg-white/8' : ''}`}
+              onfocus={() => handleOptionFocus(index)}
+              onclick={() => selectValue(template.path)}
+              onkeydown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  selectValue(template.path);
+                }
+              }}
+            >
+              <span>{template.name}</span>
+            </button>
+          {/each}
         {/each}
       </div>
     {/if}

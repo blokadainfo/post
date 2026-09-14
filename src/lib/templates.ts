@@ -36,9 +36,12 @@ export type Field =
 export type TemplateDef = {
   name: string;
   path: string;
+  category: TemplateCategory;
   aspect: AspectKey;
   fields: Field[];
 };
+
+export type TemplateCategory = 'Quick news overlays' | 'Regular news' | 'Breaking news';
 
 const DEFAULTS = {
   labels: {
@@ -105,59 +108,70 @@ type TemplateInit = Omit<TemplateDef, 'aspect'>;
 
 const RAW_TEMPLATES: TemplateInit[] = [
   {
+    name: 'Blank',
+    path: '/templates/story/quick-news-logo',
+    category: 'Quick news overlays',
+    fields: [],
+  },
+  {
+    name: 'Text (Top)',
+    path: '/templates/story/quick-news-text-up',
+    category: 'Quick news overlays',
+    fields: [f.textSize({ default: 72 }), f.paragraph(), f.credit()],
+  },
+  {
+    name: 'Text (Bottom)',
+    path: '/templates/story/quick-news-text-down',
+    category: 'Quick news overlays',
+    fields: [f.textSize({ default: 72 }), f.paragraph(), f.credit()],
+  },
+  {
     name: 'Photo + Text (Top)',
     path: '/templates/portrait/text-upper',
+    category: 'Regular news',
     fields: [f.bg(), f.shade(), f.textSize({ default: 46, max: 100 }), f.paragraph(), f.credit()],
   },
   {
     name: 'Photo + Text (Bottom)',
     path: '/templates/portrait/text-lower',
+    category: 'Regular news',
     fields: [f.bg(), f.shade(), f.textSize({ default: 46 }), f.paragraph(), f.credit()],
   },
   {
     name: 'Photo + Text (Top)',
     path: '/templates/square/text-upper',
+    category: 'Regular news',
     fields: [f.bg(), f.shade(), f.textSize({ default: 46, max: 100 }), f.paragraph(), f.credit()],
   },
   {
     name: 'Photo + Text (Bottom)',
     path: '/templates/square/text-lower',
+    category: 'Regular news',
     fields: [f.bg(), f.shade(), f.textSize({ default: 46 }), f.paragraph(), f.credit()],
   },
   {
     name: 'Text',
-    path: '/templates/story/regular-news-text',
-    fields: [f.textSize({ default: 100 }), f.paragraph()],
+    path: '/templates/story/news-white',
+    category: 'Regular news',
+    fields: [f.textSize({ default: 128 }), f.paragraph()],
   },
   {
     name: 'Photo + Text',
     path: '/templates/story/regular-news-image',
+    category: 'Regular news',
     fields: [f.bg(), f.shade(), f.textSize({ default: 100 }), f.paragraph(), f.credit()],
   },
   {
-    name: 'Text (News White)',
-    path: '/templates/story/news-white',
-    fields: [f.textSize({ default: 128 }), f.paragraph()],
-  },
-  {
-    name: 'Text (Breaking News)',
-    path: '/templates/story/breaking-news',
-    fields: [f.textSize({ default: 128 }), f.paragraph()],
-  },
-  {
-    name: 'Text (Breaking News Red)',
+    name: 'Text',
     path: '/templates/story/breaking-news-red',
+    category: 'Breaking news',
     fields: [f.textSize({ default: 128 }), f.paragraph()],
   },
   {
-    name: 'Text (Breaking News Red Hand Variant)',
-    path: '/templates/story/breaking-news-protests-24-25',
+    name: 'Text (Alt)',
+    path: '/templates/story/breaking-news',
+    category: 'Breaking news',
     fields: [f.textSize({ default: 128 }), f.paragraph()],
-  },
-  {
-    name: 'Caption (as an overlay for story reposts)',
-    path: '/templates/story/caption',
-    fields: [f.textSize({ default: 100 }), f.paragraph(), f.credit()],
   },
 ];
 

@@ -1,0 +1,66 @@
+---
+/* eslint-disable astro/no-set-html-directive */
+import Layout from '@layouts/Template.astro';
+import LogoSvg from '@assets/brand/logos/logo.svg?raw';
+import TitleLineLongSvg from '@assets/templates/accents/title/long.svg?raw';
+import TitleLineShortSvg from '@assets/templates/accents/title/short.svg?raw';
+---
+
+<Layout viewportWidth={1080}>
+  <!-- Transparent 1080×1920 overlay for a quick-news reel or short. -->
+  <div
+    id="post"
+    class="relative h-[1920px] w-[1080px] overflow-hidden font-['Akzidenz-Grotesk_Pro'] text-white"
+  >
+    <div class="pointer-events-none absolute inset-0 z-0">
+      <div
+        class="absolute inset-0"
+        style="background: linear-gradient(to bottom, rgb(0 0 0 / 99%) 0%, transparent 20%);"
+      >
+      </div>
+      <div
+        class="absolute inset-0"
+        style="background: linear-gradient(to top, rgb(0 0 0 / 99%) 0%, transparent 11%);"
+      >
+      </div>
+    </div>
+
+    <div
+      id="main-text-block"
+      class="absolute right-20 bottom-[489px] left-[18rem] z-10 font-bold font-stretch-normal"
+    >
+      <p
+        id="paragraph"
+        class="mb-4 max-w-full text-[46px] leading-tight text-pretty whitespace-pre-line drop-shadow-lg"
+      >
+      </p>
+    </div>
+
+    <span
+      role="img"
+      aria-label="Logo"
+      class="absolute top-[1283px] left-16 z-10 size-40 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
+      set:html={LogoSvg}
+    />
+    <div class="absolute top-[1431px] right-20 left-[18rem] z-10 space-y-1">
+      <span
+        aria-hidden="true"
+        class="block w-full [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
+        set:html={TitleLineLongSvg}
+      />
+      <span
+        aria-hidden="true"
+        class="block w-5/12 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
+        set:html={TitleLineShortSvg}
+      />
+    </div>
+
+    <div class="absolute top-[1478px] right-24 left-[18rem] z-10 flex justify-end">
+      <span
+        id="credit"
+        data-credit-prefix="izvor"
+        class="max-w-full text-[40px] text-nowrap font-stretch-condensed opacity-50 drop-shadow-lg"
+      ></span>
+    </div>
+  </div>
+</Layout>

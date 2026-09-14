@@ -27,7 +27,7 @@
     aspectKey: AspectKey;
     onAspectChange: (next: AspectKey) => void;
     templatePath: string;
-    templateOptions: { path: string; name: string }[];
+    templateOptions: { path: string; name: string; category: string }[];
     onTemplateChange: (value: string) => void;
     imageEnabled: boolean;
     imageLabel: string;

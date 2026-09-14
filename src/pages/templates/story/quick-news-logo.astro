@@ -1,0 +1,30 @@
+---
+/* eslint-disable astro/no-set-html-directive */
+import Layout from '@layouts/Template.astro';
+import LogoSvg from '@assets/brand/logos/logo.svg?raw';
+---
+
+<Layout viewportWidth={1080}>
+  <!-- Logo-only overlay for a quick-news reel or short. -->
+  <div id="post" class="relative h-[1920px] w-[1080px] overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 z-0">
+      <div
+        class="absolute inset-0"
+        style="background: linear-gradient(to bottom, rgb(0 0 0 / 99%) 0%, transparent 20%);"
+      >
+      </div>
+      <div
+        class="absolute inset-0"
+        style="background: linear-gradient(to top, rgb(0 0 0 / 99%) 0%, transparent 11%);"
+      >
+      </div>
+    </div>
+
+    <span
+      role="img"
+      aria-label="Logo"
+      class="absolute top-[354px] left-16 z-10 size-40 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
+      set:html={LogoSvg}
+    />
+  </div>
+</Layout>
