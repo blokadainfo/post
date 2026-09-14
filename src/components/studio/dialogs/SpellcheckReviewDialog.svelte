@@ -197,7 +197,7 @@
         </p>
       </div>
 
-      <div class="app-scrollbar min-h-0 overflow-y-auto pr-1" onscroll={closeIssuePicker}>
+      <div class="min-h-0 overflow-y-auto pr-1" onscroll={closeIssuePicker}>
         <div
           bind:this={paragraphPreview}
           class="rounded-[0.9rem] border border-neutral-800 bg-black/50 p-4 text-base leading-relaxed whitespace-pre-wrap text-neutral-100"

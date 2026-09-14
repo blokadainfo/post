@@ -361,7 +361,7 @@
       </div>
 
       <div
-        class="app-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto sm:flex-row sm:items-end sm:justify-between"
+        class="flex min-h-0 flex-col gap-4 overflow-y-auto sm:flex-row sm:items-end sm:justify-between"
       >
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <span class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">

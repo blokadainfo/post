@@ -154,7 +154,7 @@
 
   <div
     class={expanded
-      ? 'app-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1'
+      ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1'
       : 'hidden min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:gap-5'}
   >
     {#each groups as group (group.category)}
@@ -212,7 +212,7 @@
         role="listbox"
         tabindex="-1"
         data-drawer-no-drag
-        class="app-scrollbar absolute bottom-[calc(100%+0.5rem)] left-0 z-20 flex max-h-[9.75rem] w-full flex-col overflow-y-auto rounded-[0.85rem] border border-neutral-800 bg-neutral-950/98 p-2 backdrop-blur-[14px]"
+        class="absolute bottom-[calc(100%+0.5rem)] left-0 z-20 flex max-h-[9.75rem] w-full flex-col overflow-y-auto rounded-[0.85rem] border border-neutral-800 bg-neutral-950/98 p-2 backdrop-blur-[14px]"
         onkeydown={handleMenuKeydown}
       >
         {#each groups as group (group.category)}

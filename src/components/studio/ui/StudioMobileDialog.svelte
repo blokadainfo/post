@@ -77,7 +77,7 @@
 
       <div
         bind:this={contentEl}
-        class={`app-scrollbar min-h-0 flex-1 ${bodyClass ?? 'overflow-y-auto overscroll-contain'}`}
+        class={`min-h-0 flex-1 ${bodyClass ?? 'overflow-y-auto overscroll-contain'}`}
         onscroll={updateScrollCue}
       >
         {@render children?.()}
