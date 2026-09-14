@@ -6,11 +6,18 @@
   type PresetOption = { path: string; name: string; category: string };
   type PresetGroup = { category: string; options: PresetOption[] };
 
-  let { label, value, options, onChange } = $props<{
+  let {
+    label,
+    value,
+    options,
+    onChange,
+    expanded = false,
+  } = $props<{
     label: string;
     value: string;
     options: PresetOption[];
     onChange: (value: string) => void;
+    expanded?: boolean;
   }>();
 
   let menuOpen = $state(false);
@@ -142,10 +149,14 @@
 
 <svelte:document onclick={handleDocumentClick} />
 
-<div class="flex flex-col gap-2">
+<div class={expanded ? 'flex min-h-0 flex-1 flex-col gap-2' : 'flex flex-col gap-2'}>
   <span class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">{label}</span>
 
-  <div class="hidden min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:gap-5">
+  <div
+    class={expanded
+      ? 'app-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1'
+      : 'hidden min-[1101px]:flex min-[1101px]:flex-col min-[1101px]:gap-5'}
+  >
     {#each groups as group (group.category)}
       <section class="flex flex-col gap-2">
         {#if groups.length > 1}
@@ -166,7 +177,7 @@
     {/each}
   </div>
 
-  <div class="relative min-[1101px]:hidden">
+  <div class={expanded ? 'hidden' : 'relative min-[1101px]:hidden'}>
     <button
       bind:this={triggerEl}
       type="button"
@@ -201,7 +212,7 @@
         role="listbox"
         tabindex="-1"
         data-drawer-no-drag
-        class="absolute bottom-[calc(100%+0.5rem)] left-0 z-20 flex max-h-[9.75rem] w-full flex-col overflow-y-auto rounded-[0.85rem] border border-neutral-800 bg-neutral-950/98 p-2 backdrop-blur-[14px]"
+        class="app-scrollbar absolute bottom-[calc(100%+0.5rem)] left-0 z-20 flex max-h-[9.75rem] w-full flex-col overflow-y-auto rounded-[0.85rem] border border-neutral-800 bg-neutral-950/98 p-2 backdrop-blur-[14px]"
         onkeydown={handleMenuKeydown}
       >
         {#each groups as group (group.category)}

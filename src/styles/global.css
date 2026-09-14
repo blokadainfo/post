@@ -1,1 +1,27 @@
 @import 'tailwindcss';
+
+.app-scrollbar {
+  scrollbar-color: #a3a3a3 #171717;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.app-scrollbar::-webkit-scrollbar {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.app-scrollbar::-webkit-scrollbar-track {
+  background: #171717;
+  border-radius: 999px;
+}
+
+.app-scrollbar::-webkit-scrollbar-thumb {
+  background: #a3a3a3;
+  border: 0.25rem solid #171717;
+  border-radius: 999px;
+}
+
+.app-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #d4d4d4;
+}

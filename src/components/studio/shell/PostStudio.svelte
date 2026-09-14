@@ -6,6 +6,7 @@
   import PresetSidebarContent from '../sidebars/PresetSidebarContent.svelte';
   import SettingsSidebarContent from '../sidebars/SettingsSidebarContent.svelte';
   import StudioDrawer from '../ui/StudioDrawer.svelte';
+  import StudioMobileDialog from '../ui/StudioMobileDialog.svelte';
   import StudioSidebar from '../ui/StudioSidebar.svelte';
   import {
     buildExportSidebarProps,
@@ -163,18 +164,28 @@
     </StudioSidebar>
   </div>
 
-  <StudioDrawer open={studio.isMobileDrawerOpen} onRequestClose={() => closeMobilePanel(studio)}>
+  <StudioMobileDialog
+    open={studio.isMobileDrawerOpen && studio.mobilePanel !== 'export'}
+    title={studio.mobilePanel === 'input' ? 'Preset' : 'Settings'}
+    bodyClass={studio.mobilePanel === 'input' ? 'overflow-hidden' : undefined}
+    onRequestClose={() => closeMobilePanel(studio)}
+  >
     {#if studio.mobilePanel === 'input'}
-      <PresetSidebarContent {...presetSidebarProps} />
+      <PresetSidebarContent
+        {...presetSidebarProps}
+        showHeader={false}
+        expandedPresetChoice={true}
+      />
+    {:else if studio.mobilePanel === 'settings'}
+      <SettingsSidebarContent {...settingsSidebarProps} showExport={false} showHeader={false} />
     {/if}
+  </StudioMobileDialog>
 
-    {#if studio.mobilePanel === 'settings'}
-      <SettingsSidebarContent {...settingsSidebarProps} showExport={false} />
-    {/if}
-
-    {#if studio.mobilePanel === 'export'}
-      <ExportSidebarContent {...exportSidebarProps} />
-    {/if}
+  <StudioDrawer
+    open={studio.isMobileDrawerOpen && studio.mobilePanel === 'export'}
+    onRequestClose={() => closeMobilePanel(studio)}
+  >
+    <ExportSidebarContent {...exportSidebarProps} />
   </StudioDrawer>
 
   <nav
