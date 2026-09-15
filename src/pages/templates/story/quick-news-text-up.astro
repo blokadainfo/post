@@ -27,16 +27,16 @@ import TitleLineShortSvg from '@assets/templates/accents/title/short.svg?raw';
 
     <div
       id="main-text-block"
-      data-paragraph-center-y="434"
-      class="absolute right-20 left-[18rem] z-10 font-bold font-stretch-normal"
+      data-paragraph-center-y="314"
+      class="absolute right-48 left-72 z-10 font-bold font-stretch-normal"
     >
       <p
         id="paragraph"
-        class="mb-4 max-w-full text-[46px] leading-tight text-pretty whitespace-pre-line drop-shadow-lg"
+        class="text-outline mb-4 max-w-full text-[64px] leading-[1.15] text-pretty whitespace-pre-line"
       >
       </p>
 
-      <div class="space-y-1">
+      <div id="title-lines" class="space-y-1" hidden>
         <span
           aria-hidden="true"
           class="block w-full [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
@@ -53,7 +53,7 @@ import TitleLineShortSvg from '@assets/templates/accents/title/short.svg?raw';
         <span
           id="credit"
           data-credit-prefix="izvor"
-          class="mr-4 max-w-full text-[40px] text-nowrap font-stretch-condensed opacity-50 drop-shadow-lg"
+          class="text-outline mr-4 max-w-full text-[32px] text-nowrap font-stretch-condensed opacity-50"
         ></span>
       </div>
     </div>
@@ -61,7 +61,7 @@ import TitleLineShortSvg from '@assets/templates/accents/title/short.svg?raw';
     <span
       role="img"
       aria-label="Logo"
-      class="absolute top-[354px] left-16 z-10 size-40 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
+      class="absolute top-[250px] left-30 z-10 size-32 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
       set:html={LogoSvg}
     />
   </div>

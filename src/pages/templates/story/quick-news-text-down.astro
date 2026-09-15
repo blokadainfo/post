@@ -27,40 +27,42 @@ import TitleLineShortSvg from '@assets/templates/accents/title/short.svg?raw';
 
     <div
       id="main-text-block"
-      class="absolute right-20 bottom-[489px] left-[18rem] z-10 font-bold font-stretch-normal"
+      data-paragraph-center-y="1476"
+      class="absolute right-48 left-72 z-10 font-bold font-stretch-normal"
     >
       <p
         id="paragraph"
-        class="mb-4 max-w-full text-[46px] leading-tight text-pretty whitespace-pre-line drop-shadow-lg"
+        class="mb-4 max-w-full text-[64px] leading-[1.15] text-pretty whitespace-pre-line drop-shadow-lg"
       >
       </p>
+
+      <div id="title-lines" class="space-y-1" hidden>
+        <span
+          aria-hidden="true"
+          class="block w-full [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
+          set:html={TitleLineLongSvg}
+        />
+        <span
+          aria-hidden="true"
+          class="block w-5/12 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
+          set:html={TitleLineShortSvg}
+        />
+      </div>
+
+      <div class="mt-5 flex w-full justify-end">
+        <span
+          id="credit"
+          data-credit-prefix="izvor"
+          class="mr-4 max-w-full text-[32px] text-nowrap font-stretch-condensed opacity-50 drop-shadow-lg"
+        ></span>
+      </div>
     </div>
 
     <span
       role="img"
       aria-label="Logo"
-      class="absolute top-[1283px] left-16 z-10 size-40 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
+      class="absolute top-[1412px] left-30 z-10 size-32 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
       set:html={LogoSvg}
     />
-    <div class="absolute top-[1431px] right-20 left-[18rem] z-10 space-y-1">
-      <span
-        aria-hidden="true"
-        class="block w-full [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
-        set:html={TitleLineLongSvg}
-      />
-      <span
-        aria-hidden="true"
-        class="block w-5/12 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
-        set:html={TitleLineShortSvg}
-      />
-    </div>
-
-    <div class="absolute top-[1478px] right-24 left-[18rem] z-10 flex justify-end">
-      <span
-        id="credit"
-        data-credit-prefix="izvor"
-        class="max-w-full text-[40px] text-nowrap font-stretch-condensed opacity-50 drop-shadow-lg"
-      ></span>
-    </div>
   </div>
 </Layout>

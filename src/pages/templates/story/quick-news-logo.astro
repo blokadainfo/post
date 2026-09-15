@@ -5,8 +5,11 @@ import LogoSvg from '@assets/brand/logos/logo.svg?raw';
 ---
 
 <Layout viewportWidth={1080}>
-  <!-- Logo-only overlay for a quick-news reel or short. -->
-  <div id="post" class="relative h-[1920px] w-[1080px] overflow-hidden">
+  <!-- Blank overlay for a quick-news reel or short. -->
+  <div
+    id="post"
+    class="relative h-[1920px] w-[1080px] overflow-hidden font-['Akzidenz-Grotesk_Pro'] text-white"
+  >
     <div class="pointer-events-none absolute inset-0 z-0">
       <div
         class="absolute inset-0"
@@ -20,10 +23,18 @@ import LogoSvg from '@assets/brand/logos/logo.svg?raw';
       </div>
     </div>
 
+    <div class="absolute top-[1496px] right-48 left-72 z-10 flex justify-end">
+      <span
+        id="credit"
+        data-credit-prefix="izvor"
+        class="mr-4 max-w-full text-[32px] text-nowrap font-stretch-condensed opacity-50 drop-shadow-lg"
+      ></span>
+    </div>
+
     <span
       role="img"
       aria-label="Logo"
-      class="absolute top-[354px] left-16 z-10 size-40 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
+      class="absolute top-[250px] left-30 z-10 size-32 drop-shadow-lg [&_svg]:block [&_svg]:size-full"
       set:html={LogoSvg}
     />
   </div>

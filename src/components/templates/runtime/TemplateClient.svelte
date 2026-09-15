@@ -19,6 +19,7 @@
   const pEl = document.getElementById('paragraph') as HTMLElement | null;
   const cEl = document.getElementById('credit') as HTMLElement | null;
   const textBlockEl = document.getElementById('main-text-block') as HTMLElement | null;
+  const titleLinesEl = document.getElementById('title-lines') as HTMLElement | null;
 
   function alignParagraphCenter() {
     const centerY = Number(textBlockEl?.dataset.paragraphCenterY);
@@ -187,6 +188,7 @@
         }
         if (pEl) {
           pEl.textContent = data.paragraph ?? '';
+          titleLinesEl?.toggleAttribute('hidden', !pEl.textContent.trim());
           if (typeof data.textSize === 'number') {
             if (textBlockEl?.dataset.alignFirstLineToLogo === 'true') {
               textBlockEl.style.fontSize = `${data.textSize}px`;

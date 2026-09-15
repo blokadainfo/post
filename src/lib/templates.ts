@@ -108,22 +108,22 @@ type TemplateInit = Omit<TemplateDef, 'aspect'>;
 
 const RAW_TEMPLATES: TemplateInit[] = [
   {
-    name: 'Blank',
-    path: '/templates/story/quick-news-logo',
-    category: 'Quick news overlays',
-    fields: [],
-  },
-  {
     name: 'Text (Top)',
     path: '/templates/story/quick-news-text-up',
     category: 'Quick news overlays',
-    fields: [f.textSize({ default: 72 }), f.paragraph(), f.credit()],
+    fields: [f.textSize({ default: 64, max: 80 }), f.paragraph(), f.credit()],
   },
   {
     name: 'Text (Bottom)',
     path: '/templates/story/quick-news-text-down',
     category: 'Quick news overlays',
-    fields: [f.textSize({ default: 72 }), f.paragraph(), f.credit()],
+    fields: [f.textSize({ default: 64, max: 80 }), f.paragraph(), f.credit()],
+  },
+  {
+    name: 'Blank',
+    path: '/templates/story/quick-news-logo',
+    category: 'Quick news overlays',
+    fields: [f.credit()],
   },
   {
     name: 'Photo + Text (Top)',
