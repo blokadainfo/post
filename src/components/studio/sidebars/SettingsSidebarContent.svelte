@@ -49,7 +49,7 @@
   }>();
 </script>
 
-<StudioPanel title={showHeader ? 'Preset Settings' : undefined} bodyClass="flex-1 overflow-hidden">
+<StudioPanel title={showHeader ? 'Edit' : undefined} bodyClass="flex-1 overflow-hidden">
   <div class="flex min-h-0 flex-1 flex-col">
     <StudioScrollRegion className="px-1">
       <div class="flex flex-col gap-4 px-1">

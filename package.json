@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/svelte": "^7.2.0",
+    "@lucide/svelte": "^1.31.0",
     "@tailwindcss/vite": "^4.1.14",
     "@zumer/snapdom": "^1.9.11",
     "astro": "^5.14.1",

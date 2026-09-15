@@ -17,7 +17,7 @@
 </script>
 
 <section
-  class={`flex max-h-full flex-col overflow-visible rounded-t-2xl rounded-b-none border border-neutral-800 bg-neutral-900/80 text-neutral-200 backdrop-blur-[12px] min-[1101px]:min-h-full min-[1101px]:overflow-hidden min-[1101px]:rounded-none ${className}`}
+  class={`flex max-h-full flex-col overflow-visible rounded-b-none border border-neutral-800 bg-neutral-900/80 text-neutral-200 backdrop-blur-[12px] min-[1101px]:min-h-full min-[1101px]:overflow-hidden min-[1101px]:rounded-none ${className}`}
 >
   {#if title}
     <div

@@ -166,7 +166,7 @@
 
   <StudioMobileDialog
     open={studio.isMobileDrawerOpen && studio.mobilePanel !== 'export'}
-    title={studio.mobilePanel === 'input' ? 'Preset' : 'Settings'}
+    title={studio.mobilePanel === 'input' ? 'Preset' : 'Edit'}
     bodyClass={studio.mobilePanel === 'input' ? 'overflow-hidden' : undefined}
     onRequestClose={() => closeMobilePanel(studio)}
   >
@@ -203,7 +203,7 @@
       class={`cursor-pointer rounded-[0.9rem] border border-neutral-700 bg-neutral-900 px-4 py-4 text-sm tracking-[0.08em] text-neutral-200 uppercase ${studio.mobilePanel === 'settings' && studio.isMobileDrawerOpen ? 'border-neutral-400 bg-neutral-100' : ''}`}
       onclick={() => toggleMobilePanel(studio, 'settings')}
     >
-      Settings
+      Edit
     </button>
     <button
       type="button"

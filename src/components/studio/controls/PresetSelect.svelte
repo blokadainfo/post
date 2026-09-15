@@ -149,7 +149,7 @@
 
 <svelte:document onclick={handleDocumentClick} />
 
-<div class={expanded ? 'flex min-h-0 flex-1 flex-col gap-2' : 'flex flex-col gap-2'}>
+<div class={expanded ? 'flex min-h-0 flex-1 flex-col gap-2 pb-4' : 'flex flex-col gap-2'}>
   <span class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">{label}</span>
 
   <div

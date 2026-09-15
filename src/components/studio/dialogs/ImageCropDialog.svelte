@@ -1,4 +1,9 @@
 <script lang="ts">
+  import Check from '@lucide/svelte/icons/check';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import X from '@lucide/svelte/icons/x';
+  import ZoomIn from '@lucide/svelte/icons/zoom-in';
+  import ZoomOut from '@lucide/svelte/icons/zoom-out';
   import {
     buildPanZoomTransform,
     clampZoom,
@@ -20,6 +25,7 @@
   }>();
 
   let imageEl: HTMLImageElement | null = $state(null);
+  let cropBoundsEl: HTMLDivElement | null = $state(null);
   let cropViewportEl: HTMLDivElement | null = $state(null);
   let imageLoaded = $state(false);
   let naturalWidth = $state(0);
@@ -53,6 +59,7 @@
   const sharpMatteStyle = $derived(
     `width:${naturalWidth + framePadding * 2}px;height:${naturalHeight + framePadding * 2}px;transform:${imageStyle};`
   );
+  const cropBoundsStyle = $derived(`--crop-aspect:${aspectRatio};`);
 
   function clamp(value: number, min: number, max: number) {
     return Math.min(max, Math.max(min, value));
@@ -69,9 +76,9 @@
   }
 
   function fitViewport() {
-    if (!cropViewportEl) return;
-    const viewportWidth = cropViewportEl.clientWidth || 1;
-    const viewportHeight = cropViewportEl.clientHeight || 1;
+    if (!cropBoundsEl) return;
+    const viewportWidth = cropBoundsEl.clientWidth || 1;
+    const viewportHeight = cropBoundsEl.clientHeight || 1;
     if (!naturalWidth || !naturalHeight || !viewportWidth || !viewportHeight) return;
 
     const viewportRatio = viewportWidth / viewportHeight;
@@ -112,7 +119,7 @@
   $effect(() => {
     resizeObserver?.disconnect();
     resizeObserver = new ResizeObserver(() => fitViewport());
-    if (cropViewportEl) resizeObserver.observe(cropViewportEl);
+    if (cropBoundsEl) resizeObserver.observe(cropBoundsEl);
     return () => resizeObserver?.disconnect();
   });
 
@@ -295,113 +302,145 @@
 {#if open && imageSrc}
   <div class="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-3 sm:p-4">
     <div
-      class="flex max-h-[calc(100svh-1.5rem)] w-full max-w-5xl flex-col gap-4 overflow-hidden rounded-[1.25rem] border border-neutral-800 bg-neutral-950 p-4 text-neutral-100 shadow-2xl sm:max-h-[calc(100svh-2rem)] sm:gap-5 sm:p-5"
+      class="flex max-h-[calc(100svh-1.5rem)] w-full max-w-3xl flex-col gap-4 overflow-hidden rounded-[1.25rem] border border-neutral-800 bg-neutral-950 p-4 text-neutral-100 shadow-2xl sm:max-h-[calc(100svh-2rem)] sm:gap-5 sm:p-5"
     >
-      <div class="flex items-start justify-between gap-4">
+      <div class="flex items-center justify-between gap-4 sm:items-start">
         <div class="space-y-1">
           <h2 class="text-lg font-semibold">Crop background image</h2>
-          <p class="text-sm text-neutral-400">
+          <p class="hidden text-sm text-neutral-400 sm:block">
             Position the image inside the {aspectSize.w} × {aspectSize.h} frame.
           </p>
         </div>
         <button
           type="button"
-          class="rounded-[0.8rem] border border-neutral-700 px-3 py-2 text-sm text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+          aria-label="Cancel crop"
+          class="inline-flex size-11 items-center justify-center rounded-[0.8rem] border border-neutral-700 text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
           onclick={onCancel}
         >
-          Cancel
+          <X size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </div>
 
       <div
-        bind:this={cropViewportEl}
-        class="relative flex h-[min(52svh,32rem)] w-full shrink-0 touch-none items-center justify-center overflow-hidden [overscroll-behavior:none] bg-black sm:h-[min(70vh,44rem)]"
-        onwheel={onWheel}
-        onpointerdown={onPointerDown}
-        onpointermove={onPointerMove}
-        onpointerup={onPointerUp}
-        onpointercancel={onPointerUp}
-        ontouchstart={onTouchStart}
-        ontouchmove={onTouchMove}
-        ontouchend={onTouchEnd}
-        ontouchcancel={onTouchEnd}
+        bind:this={cropBoundsEl}
+        class="crop-bounds flex h-[min(52svh,32rem)] min-h-32 w-full items-center justify-center self-center bg-neutral-900 sm:h-[min(70vh,44rem)] sm:min-h-56"
+        style={cropBoundsStyle}
       >
         <div
-          class="pointer-events-none absolute top-1/2 left-1/2 overflow-hidden border border-white/70 shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]"
-          style={`width:${cropWidth}px;height:${cropHeight}px;transform:translate(-50%,-50%);`}
+          bind:this={cropViewportEl}
+          class="relative flex h-full w-full touch-none items-center justify-center overflow-hidden [overscroll-behavior:none]"
+          onwheel={onWheel}
+          onpointerdown={onPointerDown}
+          onpointermove={onPointerMove}
+          onpointerup={onPointerUp}
+          onpointercancel={onPointerUp}
+          ontouchstart={onTouchStart}
+          ontouchmove={onTouchMove}
+          ontouchend={onTouchEnd}
+          ontouchcancel={onTouchEnd}
         >
-          <div class="absolute inset-0 bg-black"></div>
-          <img
-            src={imageSrc}
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none absolute top-1/2 left-1/2 max-w-none opacity-85 blur-[28px] brightness-75 select-none"
-            style={`transform:${blurredImageStyle};`}
-            draggable="false"
-          />
           <div
-            class="pointer-events-none absolute top-1/2 left-1/2 max-w-none bg-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] select-none"
-            style={sharpMatteStyle}
-          ></div>
-          <img
-            bind:this={imageEl}
-            src={imageSrc}
-            alt="Crop preview"
-            class="absolute top-1/2 left-1/2 max-w-none select-none"
-            style={`transform:${imageStyle};`}
-            draggable="false"
-            onload={handleImageLoad}
-          />
-          <div
-            class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] bg-[size:25%_25%] opacity-80"
-          ></div>
-          <div class="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-white/45"></div>
-          <div class="absolute top-0 left-1/2 h-full w-px -translate-x-1/2 bg-white/45"></div>
+            class="pointer-events-none absolute top-1/2 left-1/2 overflow-hidden border border-white/70 shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]"
+            style={`width:${cropWidth}px;height:${cropHeight}px;transform:translate(-50%,-50%);`}
+          >
+            <div class="absolute inset-0 bg-neutral-950"></div>
+            <img
+              src={imageSrc}
+              alt=""
+              aria-hidden="true"
+              class="pointer-events-none absolute top-1/2 left-1/2 max-w-none opacity-85 blur-[28px] brightness-75 select-none"
+              style={`transform:${blurredImageStyle};`}
+              draggable="false"
+            />
+            <div
+              class="pointer-events-none absolute top-1/2 left-1/2 max-w-none bg-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] select-none"
+              style={sharpMatteStyle}
+            ></div>
+            <img
+              bind:this={imageEl}
+              src={imageSrc}
+              alt="Crop preview"
+              class="absolute top-1/2 left-1/2 max-w-none select-none"
+              style={`transform:${imageStyle};`}
+              draggable="false"
+              onload={handleImageLoad}
+            />
+            <div
+              class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] bg-[size:25%_25%] opacity-80"
+            ></div>
+            <div class="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-white/45"></div>
+            <div class="absolute top-0 left-1/2 h-full w-px -translate-x-1/2 bg-white/45"></div>
+          </div>
         </div>
       </div>
 
       <div
-        class="flex min-h-0 flex-col gap-4 overflow-y-auto sm:flex-row sm:items-end sm:justify-between"
+        class="-mt-1 flex shrink-0 flex-col gap-3 overflow-y-auto sm:-mt-2 sm:flex-row sm:items-end sm:justify-between"
       >
         <div class="flex min-w-0 flex-1 flex-col gap-2">
-          <span class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">
+          <span class="hidden text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase sm:block">
             Drag to position. Use mouse wheel to zoom. Current zoom: {zoom.toFixed(2)}x
           </span>
-          <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <div class="flex items-center justify-between gap-3 sm:justify-start">
+            <div class="flex gap-3">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                class="inline-flex size-11 items-center justify-center rounded-[0.9rem] border border-neutral-700 text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+                onclick={() => handleZoom(zoom - 0.1)}
+              >
+                <ZoomOut size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                class="inline-flex size-11 items-center justify-center rounded-[0.9rem] border border-neutral-700 text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+                onclick={() => handleZoom(zoom + 0.1)}
+              >
+                <ZoomIn size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
             <button
               type="button"
-              class="rounded-[0.9rem] border border-neutral-700 px-4 py-3 text-sm text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
-              onclick={() => handleZoom(zoom - 0.1)}
+              aria-label="Reset view"
+              class="inline-flex size-11 items-center justify-center rounded-[0.9rem] border border-neutral-700 text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset sm:hidden"
+              onclick={resetCrop}
             >
-              Zoom out
-            </button>
-            <button
-              type="button"
-              class="rounded-[0.9rem] border border-neutral-700 px-4 py-3 text-sm text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
-              onclick={() => handleZoom(zoom + 0.1)}
-            >
-              Zoom in
+              <RotateCcw size={18} strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-none sm:flex-wrap sm:items-center">
+        <div class="flex w-full gap-3 sm:w-auto sm:flex-none sm:flex-wrap sm:items-center">
           <button
             type="button"
-            class="rounded-[0.9rem] border border-neutral-700 px-4 py-3 text-sm text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+            aria-label="Reset view"
+            class="hidden size-11 items-center justify-center rounded-[0.9rem] border border-neutral-700 text-neutral-200 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset sm:inline-flex"
             onclick={resetCrop}
           >
-            Reset
+            <RotateCcw size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <button
             type="button"
-            class="rounded-[0.9rem] bg-neutral-100 px-4 py-3 text-sm font-semibold text-neutral-950 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+            aria-label="Apply crop"
+            class="inline-flex h-11 w-full items-center justify-center rounded-[0.9rem] bg-neutral-100 text-neutral-950 focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset sm:size-11"
             onclick={confirmCrop}
           >
-            Apply crop
+            <Check size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       </div>
     </div>
   </div>
 {/if}
+
+<style>
+  @media (max-width: 1100px) {
+    .crop-bounds {
+      width: min(100%, calc(min(70svh, calc(100svh - 13rem), 44rem) * var(--crop-aspect)));
+      height: auto;
+      min-height: 0;
+      aspect-ratio: var(--crop-aspect);
+    }
+  }
+</style>

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import ZoomIn from '@lucide/svelte/icons/zoom-in';
+  import ZoomOut from '@lucide/svelte/icons/zoom-out';
+
   let {
     zoom,
     onZoomOut,
@@ -22,31 +26,31 @@
     <button
       type="button"
       aria-label="Zoom out"
-      class="cursor-pointer rounded-[0.7rem] border border-neutral-700 bg-black/80 px-3 py-[0.55rem] text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+      class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
       onclick={onZoomOut}
       onpointerdown={(event) => event.stopPropagation()}
     >
-      -
+      <ZoomOut size={16} strokeWidth={1.8} aria-hidden="true" />
     </button>
     <span>{Math.round(zoom * 100)}%</span>
     <button
       type="button"
       aria-label="Zoom in"
-      class="cursor-pointer rounded-[0.7rem] border border-neutral-700 bg-black/80 px-3 py-[0.55rem] text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+      class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
       onclick={onZoomIn}
       onpointerdown={(event) => event.stopPropagation()}
     >
-      +
+      <ZoomIn size={16} strokeWidth={1.8} aria-hidden="true" />
     </button>
   </div>
 
   <button
     type="button"
     aria-label="Reset view"
-    class="cursor-pointer rounded-[0.7rem] border border-neutral-700 bg-black/80 px-3 py-[0.55rem] text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+    class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
     onclick={onReset}
     onpointerdown={(event) => event.stopPropagation()}
   >
-    Reset view
+    <RotateCcw size={16} strokeWidth={1.8} aria-hidden="true" />
   </button>
 </div>

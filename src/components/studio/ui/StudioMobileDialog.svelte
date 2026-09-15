@@ -1,4 +1,6 @@
 <script lang="ts">
+  import X from '@lucide/svelte/icons/x';
+
   const { open, title, onRequestClose, bodyClass, children } = $props<{
     open: boolean;
     title: string;
@@ -10,6 +12,9 @@
   let dialogEl: HTMLDivElement | null = $state(null);
   let contentEl: HTMLDivElement | null = $state(null);
   let hasMoreBelow = $state(false);
+  let headerPointerId: number | null = null;
+  let headerStartY = 0;
+  const swipeDismissDistance = 72;
 
   function updateScrollCue() {
     if (!contentEl) return;
@@ -40,6 +45,32 @@
     event.preventDefault();
     onRequestClose();
   }
+
+  function startHeaderSwipe(event: PointerEvent) {
+    if (
+      !event.isPrimary ||
+      (event.target instanceof HTMLElement && event.target.closest('button'))
+    ) {
+      return;
+    }
+
+    headerPointerId = event.pointerId;
+    headerStartY = event.clientY;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  function endHeaderSwipe(event: PointerEvent) {
+    if (event.pointerId !== headerPointerId) return;
+
+    headerPointerId = null;
+    (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+
+    if (event.clientY - headerStartY >= swipeDismissDistance) onRequestClose();
+  }
+
+  function cancelHeaderSwipe(event: PointerEvent) {
+    if (event.pointerId === headerPointerId) headerPointerId = null;
+  }
 </script>
 
 {#if open}
@@ -63,15 +94,19 @@
       onkeydown={handleKeydown}
     >
       <header
-        class="flex shrink-0 items-center justify-between border-b border-neutral-800 px-4 py-3"
+        class="flex shrink-0 touch-pan-y items-center justify-between border-b border-neutral-800 px-4 py-3"
+        onpointerdown={startHeaderSwipe}
+        onpointerup={endHeaderSwipe}
+        onpointercancel={cancelHeaderSwipe}
       >
-        <h2 class="text-[0.72rem] tracking-[0.08em] text-neutral-400 uppercase">{title}</h2>
+        <h2 class="ml-3 text-sm font-medium text-neutral-200 uppercase">{title}</h2>
         <button
           type="button"
-          class="cursor-pointer rounded-lg px-3 py-1.5 text-xs tracking-[0.08em] text-neutral-300 uppercase transition-colors hover:bg-neutral-800 focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none"
+          aria-label={`Close ${title}`}
+          class="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-neutral-300 transition-colors hover:bg-neutral-800 focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none"
           onclick={onRequestClose}
         >
-          Close
+          <X size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </header>
 
