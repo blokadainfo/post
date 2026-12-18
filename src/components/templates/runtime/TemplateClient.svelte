@@ -1,16 +1,25 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { snapdom } from '@zumer/snapdom';
+  import { rasterizeSvgToPng } from '../../../lib/export/png-rasterizer';
 
   type SetDataMsg = {
     type: 'SET_DATA';
+    slideId?: string;
+    revision?: number;
     bgDataURL?: string | null;
     paragraph?: string;
     textSize?: number;
     credit?: string;
     darken?: number;
   };
-  type SnapshotMsg = { type: 'SNAPSHOT'; scale?: number; id: number };
+  type SnapshotMsg = {
+    type: 'SNAPSHOT';
+    scale?: number;
+    id: number;
+    slideId?: string;
+    revision?: number;
+  };
   type Msg = SetDataMsg | SnapshotMsg;
 
   const postEl = document.getElementById('post') as HTMLElement | null;
@@ -55,23 +64,23 @@
   }
 
   const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-  const dprCompensatedScale = (req?: number) => {
-    const r = req ?? 1;
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    return r / dpr;
-  };
-
-  async function toParts(blob: Blob) {
-    const buf = await blob.arrayBuffer();
-    return { data: buf, type: blob.type };
+  function postResult(id: number, blob: Blob) {
+    window.parent?.postMessage({ type: 'SNAPSHOT_RESULT', id, blob }, '*');
   }
 
-  function postResult(id: number, payload: { data: ArrayBuffer; type: string }) {
-    window.parent?.postMessage({ type: 'SNAPSHOT_RESULT', id, blob: payload }, '*');
+  function postSnapshotError(id: number, error: unknown) {
+    window.parent?.postMessage(
+      {
+        type: 'SNAPSHOT_ERROR',
+        id,
+        error: error instanceof Error ? error.message : String(error),
+      },
+      '*'
+    );
   }
 
-  function postSettled() {
-    window.parent?.postMessage({ type: 'SETTLED' }, '*');
+  function postSettled(revision?: number) {
+    window.parent?.postMessage({ type: 'SETTLED', revision }, '*');
   }
 
   function waitForImagesSafe(images: Iterable<HTMLImageElement>, timeoutMs = 4000) {
@@ -154,7 +163,10 @@
     });
   }
 
-  let bgRequestId = 0;
+  let dataRequestId = 0;
+  let currentSlideId: string | undefined;
+  let currentRevision: number | undefined;
+  let frameTask: Promise<void> = Promise.resolve();
 
   onMount(() => {
     // Post READY only after the current template frame, fonts, and images are settled.
@@ -174,58 +186,84 @@
       if (!data || typeof data !== 'object') return;
 
       if (data.type === 'SET_DATA') {
-        if ('bgDataURL' in data && bgEl) {
-          const requestId = ++bgRequestId;
-          if (data.bgDataURL) {
-            const loaded = await preloadImage(data.bgDataURL);
-            if (requestId === bgRequestId && loaded) {
-              bgEl.src = data.bgDataURL;
-              await waitForImageSafe(bgEl, 4000);
-            }
-          } else {
-            bgEl.removeAttribute('src');
-          }
-        }
-        if (pEl) {
-          pEl.textContent = data.paragraph ?? '';
-          titleLinesEl?.toggleAttribute('hidden', !pEl.textContent.trim());
-          if (typeof data.textSize === 'number') {
-            if (textBlockEl?.dataset.alignFirstLineToLogo === 'true') {
-              textBlockEl.style.fontSize = `${data.textSize}px`;
-              pEl.style.fontSize = 'inherit';
+        const requestId = ++dataRequestId;
+        const applyData = async () => {
+          if ('bgDataURL' in data && bgEl) {
+            if (data.bgDataURL) {
+              const loaded = await preloadImage(data.bgDataURL);
+              if (requestId !== dataRequestId) return;
+              if (loaded) {
+                bgEl.src = data.bgDataURL;
+                await waitForImageSafe(bgEl, 4000);
+              }
             } else {
-              pEl.style.fontSize = `${data.textSize}px`;
+              bgEl.removeAttribute('src');
             }
           }
-          alignParagraphCenter();
-        }
-        if (cEl) {
-          const creditPrefix = cEl.dataset.creditPrefix ?? 'foto';
-          cEl.textContent = data.credit ?? '';
-          cEl.textContent = cEl.textContent === '' ? '' : `${creditPrefix}: ${cEl.textContent}`;
-        }
-        if (shadeEl && typeof data.darken === 'number') {
-          shadeEl.style.opacity = String(clamp(data.darken, 0, 100) / 100);
-        }
-        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-        postSettled();
+          if (requestId !== dataRequestId) return;
+          if (pEl) {
+            pEl.textContent = data.paragraph ?? '';
+            titleLinesEl?.toggleAttribute('hidden', !pEl.textContent.trim());
+            if (typeof data.textSize === 'number') {
+              if (textBlockEl?.dataset.alignFirstLineToLogo === 'true') {
+                textBlockEl.style.fontSize = `${data.textSize}px`;
+                pEl.style.fontSize = 'inherit';
+              } else {
+                pEl.style.fontSize = `${data.textSize}px`;
+              }
+            }
+            alignParagraphCenter();
+          }
+          if (cEl) {
+            const creditPrefix = cEl.dataset.creditPrefix ?? 'foto';
+            cEl.textContent = data.credit ?? '';
+            cEl.textContent = cEl.textContent === '' ? '' : `${creditPrefix}: ${cEl.textContent}`;
+          }
+          if (shadeEl && typeof data.darken === 'number') {
+            shadeEl.style.opacity = String(clamp(data.darken, 0, 100) / 100);
+          }
+          await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+          if (requestId !== dataRequestId) return;
+          currentSlideId = data.slideId;
+          currentRevision = data.revision;
+          postSettled(data.revision);
+        };
+        frameTask = frameTask.then(applyData).catch((error) => {
+          console.error('Preview update failed.', error);
+        });
+        await frameTask;
         return;
       }
 
       if (data.type === 'SNAPSHOT') {
-        const { id, scale: reqScale } = data;
-        try {
-          if (!postEl) throw new Error('#post not found');
-          await waitForFonts();
-          await settleTemplateImages(4000);
+        frameTask = frameTask.then(async () => {
+          const { id, scale: reqScale } = data;
+          try {
+            if (
+              (data.slideId !== undefined && data.slideId !== currentSlideId) ||
+              (data.revision !== undefined && data.revision !== currentRevision)
+            ) {
+              postResult(id, new Blob([], { type: 'image/png' }));
+              return;
+            }
+            if (!postEl) throw new Error('#post not found');
+            await waitForFonts();
+            await settleTemplateImages(4000);
 
-          const scale = dprCompensatedScale(reqScale);
-          const png = await snapdom.toBlob(postEl, { type: 'png', scale, embedFonts: true });
-          postResult(id, await toParts(png));
-        } catch {
-          const empty = new Blob([], { type: 'image/png' });
-          postResult(id, await toParts(empty));
-        }
+            const svg = await snapdom.toBlob(postEl, {
+              type: 'svg',
+              embedFonts: true,
+              fast: false,
+            });
+            const png = await rasterizeSvgToPng(svg, reqScale ?? 1);
+            if (!png.size) throw new Error('Snapshot capture returned an empty PNG.');
+            postResult(id, png);
+          } catch (error) {
+            console.error('Snapshot generation failed.', error);
+            postSnapshotError(id, error);
+          }
+        });
+        await frameTask;
       }
     };
 

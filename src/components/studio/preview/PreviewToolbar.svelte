@@ -16,6 +16,9 @@
     onReset: () => void;
     bindToolbar?: HTMLDivElement | null;
   }>();
+
+  const buttonClass =
+    'inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset';
 </script>
 
 <div
@@ -26,17 +29,17 @@
     <button
       type="button"
       aria-label="Zoom out"
-      class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+      class={buttonClass}
       onclick={onZoomOut}
       onpointerdown={(event) => event.stopPropagation()}
     >
       <ZoomOut size={16} strokeWidth={1.8} aria-hidden="true" />
     </button>
-    <span>{Math.round(zoom * 100)}%</span>
+    <span class="min-w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
     <button
       type="button"
       aria-label="Zoom in"
-      class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+      class={buttonClass}
       onclick={onZoomIn}
       onpointerdown={(event) => event.stopPropagation()}
     >
@@ -47,7 +50,7 @@
   <button
     type="button"
     aria-label="Reset view"
-    class="inline-flex size-10 cursor-pointer items-center justify-center rounded-[0.7rem] border border-neutral-700 bg-black/80 text-neutral-200 backdrop-blur-[10px] focus-visible:border-white focus-visible:ring-1 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+    class={buttonClass}
     onclick={onReset}
     onpointerdown={(event) => event.stopPropagation()}
   >

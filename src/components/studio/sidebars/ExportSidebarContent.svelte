@@ -2,12 +2,20 @@
   import ExportControls from '../controls/ExportControls.svelte';
   import StudioPanel from '../ui/StudioPanel.svelte';
 
-  const { generate2x, onToggleResolution, onGenerate, generateDisabled, isGenerating } = $props<{
+  const {
+    generate2x,
+    onToggleResolution,
+    onGenerate,
+    generateDisabled,
+    isGenerating,
+    exportError = '',
+  } = $props<{
     generate2x: boolean;
     onToggleResolution: () => void;
     onGenerate: () => void;
     generateDisabled: boolean;
     isGenerating: boolean;
+    exportError?: string;
   }>();
 </script>
 
@@ -18,5 +26,6 @@
     {onGenerate}
     disabled={generateDisabled}
     {isGenerating}
+    {exportError}
   />
 </StudioPanel>

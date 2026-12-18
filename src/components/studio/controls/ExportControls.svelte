@@ -1,10 +1,18 @@
 <script lang="ts">
-  const { generate2x, onToggleResolution, onGenerate, disabled, isGenerating } = $props<{
+  const {
+    generate2x,
+    onToggleResolution,
+    onGenerate,
+    disabled,
+    isGenerating,
+    exportError = '',
+  } = $props<{
     generate2x: boolean;
     onToggleResolution: () => void;
     onGenerate: () => void;
     disabled: boolean;
     isGenerating: boolean;
+    exportError?: string;
   }>();
 </script>
 
@@ -40,3 +48,7 @@
 >
   {isGenerating ? 'Generating…' : 'Generate & Download'}
 </button>
+
+{#if exportError}
+  <p class="m-0 text-sm text-red-300" role="alert">{exportError}</p>
+{/if}

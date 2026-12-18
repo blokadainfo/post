@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import ImageCropDialog from '../dialogs/ImageCropDialog.svelte';
+  import RequiredFieldsDialog from '../dialogs/RequiredFieldsDialog.svelte';
   import SpellcheckReviewDialog from '../dialogs/SpellcheckReviewDialog.svelte';
   import PreviewFrame from '../preview/PreviewFrame.svelte';
   import ExportSidebarContent from '../sidebars/ExportSidebarContent.svelte';
@@ -15,19 +17,26 @@
   } from '@lib/studio/studio-presenters';
   import {
     applyCroppedImage,
+    addSlide,
     closeCropDialog,
     closeMobilePanel,
     createStudioState,
+    removeSlide,
+    reorderSlide,
+    selectSlide,
+    getActiveSlide,
     getActiveAspect,
-    hasField,
+    getMissingRequiredFields,
     syncTemplateSelection,
     syncTextSize,
     toggleMobilePanel,
+    touchSlide,
   } from '@lib/studio/studio-state';
   import { normalizeSerbianQuotationMarks } from '@lib/spellcheck/quotes';
   import type { SpellcheckIssue } from '@lib/spellcheck/serbian';
 
   let studio = $state(createStudioState());
+  const activeSlide = $derived(getActiveSlide(studio));
   const activeAspect = $derived(getActiveAspect(studio));
 
   $effect(() => {
@@ -40,38 +49,80 @@
 
   type PreviewFrameHandle = { snapshot: (scale?: number) => Promise<Blob> };
   let previewRef: PreviewFrameHandle | null = null;
+  let spellcheckSlideId = $state<string | null>(null);
+  let spellcheckParagraph = $state('');
+  let spellcheckSlideLabel = $state('Slide');
   let spellcheckReviewOpen = $state(false);
   let spellcheckIssues = $state<SpellcheckIssue[]>([]);
-  let spellcheckApproved = $state(false);
-  let approvedParagraph = '';
+  let requiredFieldsOpen = $state(false);
+  let exportError = $state('');
+  let requiredFieldIssues = $state<{ slideId: string; slideNumber: number; fields: string[] }[]>([]);
+
+  function selectProjectSlide(id: string) {
+    if (id === studio.project.activeSlideId || studio.isGenerating) return;
+    selectSlide(studio, id);
+  }
+
+  function addProjectSlide() {
+    if (studio.isGenerating) return;
+    addSlide(studio);
+  }
+
+  function removeActiveSlide() {
+    if (studio.isGenerating) return;
+    removeSlide(studio);
+  }
+
+  function moveActiveSlide(delta: number) {
+    if (studio.isGenerating) return;
+    const slideIndex = studio.project.slides.findIndex(
+      (slide) => slide.id === studio.project.activeSlideId
+    );
+    if (slideIndex < 0) return;
+    reorderSlide(studio, studio.project.activeSlideId, slideIndex + delta);
+  }
 
   async function onGenerate() {
-    const shouldCheckSpelling = !spellcheckApproved || approvedParagraph !== studio.paragraph;
-
-    if (shouldCheckSpelling) {
-      studio.isGenerating = true;
-      try {
-        const { checkSerbianLatinText } = await import('@lib/spellcheck/serbian');
-        studio.paragraph = normalizeSerbianQuotationMarks(studio.paragraph);
-        const issues = await checkSerbianLatinText(studio.paragraph);
-        if (issues.length) {
-          spellcheckIssues = issues;
-          spellcheckReviewOpen = true;
-          return;
-        }
-      } catch (error) {
-        console.error(
-          'Spellcheck failed. Export was stopped so the text is not skipped by accident.',
-          error
-        );
-        return;
-      } finally {
-        studio.isGenerating = false;
-      }
+    exportError = '';
+    const slide = activeSlide;
+    const slideNumber = studio.project.slides.findIndex((item) => item.id === slide.id) + 1;
+    const missingFields = getMissingRequiredFields(slide);
+    requiredFieldIssues = missingFields.length
+      ? [{ slideId: slide.id, slideNumber, fields: missingFields }]
+      : [];
+    if (requiredFieldIssues.length) {
+      requiredFieldsOpen = true;
+      return;
     }
 
-    spellcheckApproved = false;
-    approvedParagraph = '';
+    studio.isGenerating = true;
+    try {
+      const { checkSerbianLatinText } = await import('@lib/spellcheck/serbian');
+      const normalizedParagraph = normalizeSerbianQuotationMarks(slide.paragraph);
+      if (normalizedParagraph !== slide.paragraph) {
+        slide.paragraph = normalizedParagraph;
+        touchSlide(slide);
+      }
+      const issues = await checkSerbianLatinText(slide.paragraph);
+      if (issues.length) {
+        spellcheckSlideId = slide.id;
+        spellcheckParagraph = slide.paragraph;
+        spellcheckSlideLabel = `Slide ${slideNumber} of ${studio.project.slides.length}`;
+        spellcheckIssues = issues;
+        spellcheckReviewOpen = true;
+        return;
+      }
+    } catch (error) {
+      exportError = error instanceof Error ? error.message : 'Spellcheck failed.';
+      console.error(
+        'Spellcheck failed. Export was stopped so the text is not skipped by accident.',
+        error
+      );
+      return;
+    } finally {
+      studio.isGenerating = false;
+    }
+
     await exportSnapshot();
   }
 
@@ -80,31 +131,49 @@
     studio.isGenerating = true;
 
     try {
-      const blob = await previewRef.snapshot(studio.generate2x ? 2 : 1);
+      await tick();
+      const blob = await previewRef.snapshot(studio.project.generate2x ? 2 : 1);
+      if (!blob.size) throw new Error('Snapshot capture returned an empty image.');
       downloadBlob(blob, buildFilename());
     } catch (error) {
+      exportError = error instanceof Error ? error.message : 'Snapshot failed.';
       console.error('Snapshot failed', error);
     } finally {
       studio.isGenerating = false;
     }
   }
 
-  function cancelSpellcheckReview() {
-    spellcheckReviewOpen = false;
+  function closeSpellcheckReview() {
+    spellcheckSlideId = null;
+    spellcheckParagraph = '';
     spellcheckIssues = [];
+    spellcheckReviewOpen = false;
   }
 
   function syncSpellcheckReview(paragraph: string, issues: SpellcheckIssue[]) {
-    studio.paragraph = paragraph;
+    const slide =
+      studio.project.slides.find((item) => item.id === spellcheckSlideId) ?? activeSlide;
+    slide.paragraph = paragraph;
+    touchSlide(slide);
+    spellcheckParagraph = paragraph;
     spellcheckIssues = issues;
   }
 
   function continueAfterSpellcheckReview(paragraph: string) {
-    spellcheckReviewOpen = false;
-    studio.paragraph = paragraph;
-    spellcheckApproved = true;
-    approvedParagraph = paragraph;
-    void onGenerate();
+    const slide =
+      studio.project.slides.find((item) => item.id === spellcheckSlideId) ?? activeSlide;
+    if (slide.paragraph !== paragraph) {
+      slide.paragraph = paragraph;
+      touchSlide(slide);
+    }
+
+    closeSpellcheckReview();
+    void exportSnapshot();
+  }
+
+  function editSlideWithRequiredFields(slideId: string) {
+    requiredFieldsOpen = false;
+    selectProjectSlide(slideId);
   }
 
   function buildFilename() {
@@ -130,8 +199,14 @@
   }
 
   const presetSidebarProps = $derived(buildPresetSidebarProps(studio));
-  const settingsSidebarProps = $derived(buildSettingsSidebarProps(studio, onGenerate));
-  const exportSidebarProps = $derived(buildExportSidebarProps(studio, onGenerate));
+  const settingsSidebarProps = $derived({
+    ...buildSettingsSidebarProps(studio, onGenerate),
+    exportError,
+  });
+  const exportSidebarProps = $derived({
+    ...buildExportSidebarProps(studio, onGenerate),
+    exportError,
+  });
 </script>
 
 <div
@@ -149,13 +224,13 @@
     >
       <PreviewFrame
         bind:this={previewRef}
-        templatePath={studio.templatePath}
-        bgDataURL={studio.bgDataURL}
-        paragraph={studio.paragraph}
-        textSize={studio.textSize}
-        credit={studio.credit}
-        aspectKey={studio.aspectKey}
-        darken={hasField(studio, 'shade') ? studio.darken : 0}
+        slides={studio.project.slides}
+        activeSlideId={studio.project.activeSlideId}
+        aspectKey={studio.project.aspectKey}
+        onSelectSlide={selectProjectSlide}
+        onMoveActiveSlide={moveActiveSlide}
+        onAddSlide={addProjectSlide}
+        onRemoveSlide={removeActiveSlide}
       />
     </section>
 
@@ -223,11 +298,19 @@
   onConfirm={(dataUrl) => applyCroppedImage(studio, dataUrl)}
 />
 
+<RequiredFieldsDialog
+  open={requiredFieldsOpen}
+  issues={requiredFieldIssues}
+  onClose={() => (requiredFieldsOpen = false)}
+  onEditSlide={editSlideWithRequiredFields}
+/>
+
 <SpellcheckReviewDialog
   open={spellcheckReviewOpen}
-  paragraph={studio.paragraph}
+  paragraph={spellcheckParagraph}
   issues={spellcheckIssues}
-  onCancel={cancelSpellcheckReview}
+  slideLabel={spellcheckSlideLabel}
+  onCancel={closeSpellcheckReview}
   onReviewChange={syncSpellcheckReview}
   onContinue={continueAfterSpellcheckReview}
 />

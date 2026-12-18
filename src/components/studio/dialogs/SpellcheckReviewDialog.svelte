@@ -2,10 +2,11 @@
   import { tick } from 'svelte';
   import type { SpellcheckIssue } from '@lib/spellcheck/serbian';
 
-  const { open, paragraph, issues, onCancel, onContinue, onReviewChange } = $props<{
+  let { open, paragraph, issues, slideLabel, onCancel, onContinue, onReviewChange } = $props<{
     open: boolean;
     paragraph: string;
     issues: SpellcheckIssue[];
+    slideLabel: string;
     onCancel: () => void;
     onContinue: (paragraph: string) => void;
     onReviewChange: (paragraph: string, issues: SpellcheckIssue[]) => void;
@@ -191,7 +192,7 @@
       class="flex max-h-[calc(100svh-1.5rem)] w-full max-w-xl flex-col gap-4 overflow-hidden rounded-[1.25rem] border border-neutral-800 bg-neutral-950 p-4 text-neutral-100 shadow-2xl select-none sm:max-h-[calc(100svh-2rem)] sm:gap-5 sm:p-5"
     >
       <div class="space-y-1">
-        <h2 id="spellcheck-review-title" class="m-0 text-lg font-semibold">Review spelling</h2>
+        <h2 id="spellcheck-review-title" class="m-0 text-lg font-semibold">Review spelling · {slideLabel}</h2>
         <p class="m-0 text-sm text-neutral-400">
           Click a highlighted word to replace it with a suggestion or your own text.
         </p>
