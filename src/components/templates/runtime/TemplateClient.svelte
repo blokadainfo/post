@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { snapdom } from '@zumer/snapdom';
+  import { rasterizeSvgToPng } from '../../../lib/export/png-rasterizer';
 
   type SetDataMsg = {
     type: 'SET_DATA';
@@ -55,19 +56,19 @@
   }
 
   const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-  const dprCompensatedScale = (req?: number) => {
-    const r = req ?? 1;
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    return r / dpr;
-  };
-
-  async function toParts(blob: Blob) {
-    const buf = await blob.arrayBuffer();
-    return { data: buf, type: blob.type };
+  function postResult(id: number, blob: Blob) {
+    window.parent?.postMessage({ type: 'SNAPSHOT_RESULT', id, blob }, '*');
   }
 
-  function postResult(id: number, payload: { data: ArrayBuffer; type: string }) {
-    window.parent?.postMessage({ type: 'SNAPSHOT_RESULT', id, blob: payload }, '*');
+  function postSnapshotError(id: number, error: unknown) {
+    window.parent?.postMessage(
+      {
+        type: 'SNAPSHOT_ERROR',
+        id,
+        error: error instanceof Error ? error.message : String(error),
+      },
+      '*'
+    );
   }
 
   function postSettled() {
@@ -219,12 +220,17 @@
           await waitForFonts();
           await settleTemplateImages(4000);
 
-          const scale = dprCompensatedScale(reqScale);
-          const png = await snapdom.toBlob(postEl, { type: 'png', scale, embedFonts: true });
-          postResult(id, await toParts(png));
-        } catch {
-          const empty = new Blob([], { type: 'image/png' });
-          postResult(id, await toParts(empty));
+          const svg = await snapdom.toBlob(postEl, {
+            type: 'svg',
+            embedFonts: true,
+            fast: false,
+          });
+          const png = await rasterizeSvgToPng(svg, reqScale ?? 1);
+          if (!png.size) throw new Error('Snapshot capture returned an empty PNG.');
+          postResult(id, png);
+        } catch (error) {
+          console.error('Snapshot generation failed.', error);
+          postSnapshotError(id, error);
         }
       }
     };

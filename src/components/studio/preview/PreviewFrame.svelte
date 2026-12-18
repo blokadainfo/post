@@ -38,7 +38,7 @@
   let loadingSince = 0;
   let loadingTimer: number | undefined;
   let msgSeq = 0;
-  const pending = new Map<number, (blob: Blob) => void>();
+  const pending = new Map<number, { resolve: (blob: Blob) => void; reject: (error: Error) => void }>();
   const MIN_LOADING_MS = 1000;
 
   function beginLoading() {
@@ -123,12 +123,12 @@
         finishLoading();
       }
 
-      if (type === 'SNAPSHOT_RESULT' && id && blob) {
-        const resolve = pending.get(id);
-        if (resolve) {
-          pending.delete(id);
-          resolve(new Blob([new Uint8Array(blob.data)], { type: blob.type }));
-        }
+      if (type === 'SNAPSHOT_RESULT' || type === 'SNAPSHOT_ERROR') {
+        const request = pending.get(id);
+        if (!request) return;
+        pending.delete(id);
+        if (type === 'SNAPSHOT_RESULT' && blob?.size) request.resolve(blob);
+        else request.reject(new Error(e.data.error || 'Snapshot returned no image.'));
       }
     };
 
@@ -143,11 +143,11 @@
   });
 
   export function snapshot(scale = 1): Promise<Blob> {
-    return new Promise(async (resolve) => {
+    return new Promise(async (resolve, reject) => {
       if (!iframeEl?.contentWindow || !templatePath) return resolve(new Blob());
       if (!ready) await waitForReady(2000).catch(() => {});
       const id = ++msgSeq;
-      pending.set(id, resolve);
+      pending.set(id, { resolve, reject });
       iframeEl.contentWindow.postMessage({ type: 'SNAPSHOT', scale, id }, '*');
     });
   }
