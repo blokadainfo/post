@@ -1,8 +1,11 @@
 <script lang="ts">
-  import PreviewCanvas from './PreviewCanvas.svelte';
+  import { untrack } from 'svelte';
+  import SlidePreview from './SlidePreview.svelte';
   import PreviewStage from './PreviewStage.svelte';
+  import PreviewSlideControls from './PreviewSlideControls.svelte';
   import PreviewToolbar from './PreviewToolbar.svelte';
   import { NATIVE_BY_KEY, type AspectKey } from '@lib/aspects';
+  import type { Slide } from '@lib/studio/studio-state';
   import {
     buildPanZoomTransform,
     clampZoom,
@@ -13,168 +16,68 @@
     startPan,
   } from '@lib/studio/pan-zoom';
 
-  // ---- props ----
-  const { templatePath, bgDataURL, paragraph, textSize, credit, aspectKey, darken } = $props<{
-    templatePath: string;
-    bgDataURL: string | null;
-    paragraph: string;
-    textSize: number;
-    credit: string;
+  const {
+    slides,
+    activeSlideId,
+    aspectKey,
+    onSelectSlide,
+    onMoveActiveSlide,
+    onAddSlide,
+    onRemoveSlide,
+  } = $props<{
+    slides: Slide[];
+    activeSlideId: string;
     aspectKey: AspectKey;
-    darken: number;
+    onSelectSlide: (id: string) => void;
+    onMoveActiveSlide: (delta: number) => void;
+    onAddSlide: () => void;
+    onRemoveSlide: () => void;
   }>();
 
-  // ---- native export size (from aspects.ts) ----
-  const native = $derived(NATIVE_BY_KEY[aspectKey as keyof typeof NATIVE_BY_KEY]);
+  const activeIndex = $derived(
+    Math.max(
+      0,
+      slides.findIndex((slide) => slide.id === activeSlideId)
+    )
+  );
+  const activeSlide = $derived(slides[activeIndex]!);
+  const native = $derived(NATIVE_BY_KEY[aspectKey]);
+  const slideGap = 64;
+  const slideStep = $derived(native.w + slideGap);
+  const stripWidth = $derived(slides.length * native.w + Math.max(0, slides.length - 1) * slideGap);
 
-  // ---- refs ----
   let hostEl: HTMLDivElement | null = $state(null);
-  let iframeEl: HTMLIFrameElement | null = $state(null);
+  const previews: Record<string, SlidePreview> = {};
   let toolbarEl: HTMLDivElement | null = $state(null);
-
-  // ---- messaging state ----
-  let ready = false;
-  let loading = $state(true);
-  let loadingSince = 0;
-  let loadingTimer: number | undefined;
-  let msgSeq = 0;
-  const pending = new Map<number, { resolve: (blob: Blob) => void; reject: (error: Error) => void }>();
-  const MIN_LOADING_MS = 1000;
-
-  function beginLoading() {
-    loading = true;
-    loadingSince = Date.now();
-    if (loadingTimer) {
-      window.clearTimeout(loadingTimer);
-      loadingTimer = undefined;
-    }
-  }
-
-  function finishLoading() {
-    const remaining = Math.max(MIN_LOADING_MS - (Date.now() - loadingSince), 0);
-    if (loadingTimer) window.clearTimeout(loadingTimer);
-    loadingTimer = window.setTimeout(() => {
-      loading = false;
-      loadingTimer = undefined;
-    }, remaining);
-  }
-
-  type Payload = {
-    type: 'SET_DATA';
-    bgDataURL: string | null;
-    paragraph: string;
-    textSize: number;
-    credit: string;
-    darken: number;
-  };
-  let latest: Payload = { type: 'SET_DATA', bgDataURL, paragraph, textSize, credit, darken };
-
-  let pushTimer: number | undefined;
-  function pushLatest() {
-    if (!ready || !iframeEl?.contentWindow) return;
-    if (pushTimer) window.clearTimeout(pushTimer);
-    pushTimer = window.setTimeout(() => {
-      iframeEl!.contentWindow!.postMessage(latest, '*');
-    }, 0);
-  }
-
-  $effect(() => {
-    latest = { type: 'SET_DATA', bgDataURL, paragraph, textSize, credit, darken };
-    pushLatest();
-  });
-
-  let lastBgDataURL = $state<string | null>(bgDataURL);
-  $effect(() => {
-    if (bgDataURL === lastBgDataURL) return;
-    lastBgDataURL = bgDataURL;
-    beginLoading();
-  });
+  let footerEl: HTMLElement | null = $state(null);
 
   let lastSrc = '';
   $effect(() => {
-    if (!templatePath || templatePath === lastSrc) return;
-    lastSrc = templatePath;
-    ready = false;
-    beginLoading();
+    if (!activeSlide.templatePath || activeSlide.templatePath === lastSrc) return;
+    lastSrc = activeSlide.templatePath;
     resetView();
   });
 
   $effect(() => {
-    if (!aspectKey) return;
-    resetView();
-  });
-
-  $effect(() => {
-    beginLoading();
-
-    if (typeof window === 'undefined') return;
-
-    const onMessage = (e: MessageEvent) => {
-      if (!iframeEl || e.source !== iframeEl.contentWindow) return;
-      const { type, id, blob } = e.data ?? {};
-
-      if (type === 'READY') {
-        ready = true;
-        finishLoading();
-        pushLatest();
-      }
-
-      if (type === 'SETTLED') {
-        finishLoading();
-      }
-
-      if (type === 'SNAPSHOT_RESULT' || type === 'SNAPSHOT_ERROR') {
-        const request = pending.get(id);
-        if (!request) return;
-        pending.delete(id);
-        if (type === 'SNAPSHOT_RESULT' && blob?.size) request.resolve(blob);
-        else request.reject(new Error(e.data.error || 'Snapshot returned no image.'));
-      }
-    };
-
-    window.addEventListener('message', onMessage);
-    return () => {
-      window.removeEventListener('message', onMessage);
-      if (loadingTimer) {
-        window.clearTimeout(loadingTimer);
-        loadingTimer = undefined;
-      }
-    };
+    if (activeSlideId && slides.length > 0) {
+      focusActiveSlide(fitScale * untrack(() => zoom));
+    }
   });
 
   export function snapshot(scale = 1): Promise<Blob> {
-    return new Promise(async (resolve, reject) => {
-      if (!iframeEl?.contentWindow || !templatePath) return resolve(new Blob());
-      if (!ready) await waitForReady(2000).catch(() => {});
-      const id = ++msgSeq;
-      pending.set(id, { resolve, reject });
-      iframeEl.contentWindow.postMessage({ type: 'SNAPSHOT', scale, id }, '*');
-    });
-  }
-
-  function waitForReady(timeoutMs: number) {
-    return new Promise<void>((res, rej) => {
-      if (ready) return res();
-      const win = iframeEl?.contentWindow;
-      if (!win) return rej(new Error('iframe not mounted'));
-      const timer = setTimeout(() => {
-        window.removeEventListener('message', onMsg as any);
-        rej(new Error('READY timeout'));
-      }, timeoutMs);
-      function onMsg(e: MessageEvent) {
-        if (e.source === win && e.data?.type === 'READY') {
-          clearTimeout(timer);
-          window.removeEventListener('message', onMsg as any);
-          res();
-        }
-      }
-      window.addEventListener('message', onMsg as any);
-    });
+    const preview = previews[activeSlideId];
+    if (!preview) return Promise.reject(new Error('Preview is unavailable.'));
+    return preview.snapshot(scale);
   }
 
   let fitScale = $state(1);
   let zoom = $state(1);
-  let pan = $state(createPanZoomState(20));
+  let editOrder = $state(false);
+  let pan = $state(createPanZoomState(-4));
+
+  $effect(() => {
+    if (slides.length <= 1) editOrder = false;
+  });
   let touchMode: 'none' | 'pan' | 'pinch' = 'none';
   let activeTouchId: number | null = null;
   let pinchTouchIds: [number, number] | null = null;
@@ -183,20 +86,27 @@
   const horizontalInset = 24;
   const topInset = 24;
   const bottomInset = 24;
-  const defaultOffsetY = 20;
+  const defaultOffsetY = -4;
   let ro: ResizeObserver | null = null;
+
   function recomputeScale() {
     if (!hostEl) return;
     const toolbarInset = toolbarEl ? toolbarEl.offsetHeight + 24 : 0;
+    const footerInset = footerEl ? footerEl.offsetHeight + 24 : 0;
     const hostW = Math.max((hostEl.clientWidth || 1) - horizontalInset * 2, 1);
-    const hostH = Math.max((hostEl.clientHeight || 1) - (topInset + toolbarInset + bottomInset), 1);
-    fitScale = Math.min(hostW / native.w, hostH / native.h, 1);
+    const hostH = Math.max(
+      (hostEl.clientHeight || 1) - (topInset + toolbarInset + footerInset + bottomInset),
+      1
+    );
+    fitScale = Math.min(hostW / native.w, hostH / native.h, 1) * 0.9;
   }
+
   $effect(() => {
     ro?.disconnect();
     ro = new ResizeObserver(recomputeScale);
     if (hostEl) ro.observe(hostEl);
     if (toolbarEl) ro.observe(toolbarEl);
+    if (footerEl) ro.observe(footerEl);
     queueMicrotask(recomputeScale);
     return () => ro?.disconnect();
   });
@@ -209,13 +119,39 @@
   const renderScale = $derived(fitScale * zoom);
   const transform = $derived(buildPanZoomTransform(pan.panX, pan.panY, renderScale));
 
+  function activeSlideOffset() {
+    return (activeIndex - (slides.length - 1) / 2) * slideStep;
+  }
+
+  function focusActiveSlide(scale: number) {
+    pan.panX = -activeSlideOffset() * scale;
+    pan.panY = defaultOffsetY;
+  }
+
   function adjustZoom(nextZoom: number) {
-    zoom = clampZoom(nextZoom, 0.5, 4);
+    const clampedZoom = clampZoom(nextZoom, 0.5, 4);
+    const scaleDelta = fitScale * (clampedZoom - zoom);
+    pan.panX -= activeSlideOffset() * scaleDelta;
+    zoom = clampedZoom;
   }
 
   function resetView() {
     zoom = 1;
     resetPan(pan, defaultOffsetY);
+    focusActiveSlide(fitScale);
+  }
+
+  function selectRelativeSlide(delta: number) {
+    const slide = slides[activeIndex + delta];
+    if (slide) onSelectSlide(slide.id);
+  }
+
+  function changeRelativeSlide(delta: number) {
+    if (editOrder) {
+      onMoveActiveSlide(delta);
+      return;
+    }
+    selectRelativeSlide(delta);
   }
 
   function onWheel(event: WheelEvent) {
@@ -233,6 +169,13 @@
   }
 
   function onPointerUp(event: PointerEvent) {
+    const distance = Math.hypot(event.clientX - pan.dragStartX, event.clientY - pan.dragStartY);
+    if (pan.isDragging && distance < 5) {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const frame =
+        target instanceof HTMLElement ? target.closest<HTMLElement>('[data-slide-id]') : null;
+      if (frame?.dataset.slideId) onSelectSlide(frame.dataset.slideId);
+    }
     endPan(pan, event, hostEl);
   }
 
@@ -281,6 +224,16 @@
       event.preventDefault();
       beginPinch(event);
       return;
+    }
+
+    const target = event.target;
+    if (target instanceof HTMLElement) {
+      const frame = target.closest<HTMLElement>('[data-slide-id]');
+      const slideId = frame?.dataset.slideId;
+      if (slideId) {
+        onSelectSlide(slideId);
+        return;
+      }
     }
 
     const touch = event.changedTouches[0];
@@ -334,6 +287,7 @@
     pinchTouchIds = null;
     pan.isDragging = false;
   }
+
 </script>
 
 <PreviewStage
@@ -357,5 +311,59 @@
     onReset={resetView}
   />
 
-  <PreviewCanvas bind:bindIframe={iframeEl} {templatePath} {native} {transform} {loading} />
+  <PreviewSlideControls
+    bind:bindFooter={footerEl}
+    slideNumber={activeIndex + 1}
+    slideCount={slides.length}
+    onPrevious={() => changeRelativeSlide(-1)}
+    onNext={() => changeRelativeSlide(1)}
+    onAdd={onAddSlide}
+    onRemove={onRemoveSlide}
+    {editOrder}
+    onToggleEditOrder={() => (editOrder = !editOrder)}
+  />
+
+  <div
+    class="absolute top-1/2 left-1/2 origin-center"
+    style={`width:${stripWidth}px;height:${native.h}px;transform:${transform};`}
+  >
+    {#each slides as slide, index (slide.id)}
+      {@const isActive = slide.id === activeSlideId}
+      <div
+        class="absolute overflow-hidden shadow-2xl"
+        style={`left:${index * slideStep}px;top:0;width:${native.w}px;height:${native.h}px;`}
+        data-slide-id={slide.id}
+        role={slides.length > 1 ? 'button' : undefined}
+        tabindex={slides.length > 1 ? 0 : undefined}
+        aria-label={slides.length > 1 ? `Select slide ${index + 1}` : undefined}
+        aria-pressed={slides.length > 1 ? isActive : undefined}
+        onclick={() => onSelectSlide(slide.id)}
+        onkeydown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onSelectSlide(slide.id);
+          }
+        }}
+      >
+        {#if slide.templatePath}
+          {#key slide.templatePath}
+            <SlidePreview
+              bind:this={previews[slide.id]}
+              {slide}
+              active={isActive}
+              number={index + 1}
+              width={native.w}
+              height={native.h}
+            />
+          {/key}
+        {/if}
+        {#if slides.length > 1}
+          <div class={`pointer-events-none absolute inset-0 ${isActive ? 'border-2 border-white' : 'border border-white/25'}`}></div>
+          <span class={`pointer-events-none absolute bottom-3 left-3 rounded-md px-2 py-1 text-xs tabular-nums ${isActive ? 'bg-white text-black' : 'bg-black/75 text-white'}`}>
+            {index + 1}
+          </span>
+        {/if}
+      </div>
+    {/each}
+  </div>
 </PreviewStage>

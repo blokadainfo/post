@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { AspectKey } from '@lib/aspects';
   import AspectSelector from '../controls/AspectSelector.svelte';
-  import ImageDropzone from '../controls/ImageDropzone.svelte';
   import PresetSelect from '../controls/PresetSelect.svelte';
   import StudioPanel from '../ui/StudioPanel.svelte';
   import StudioScrollRegion from '../ui/StudioScrollRegion.svelte';
@@ -14,13 +13,6 @@
     templatePath,
     templateOptions,
     onTemplateChange,
-    imageEnabled,
-    imageLabel,
-    fileName,
-    hasImage,
-    isDropActive = false,
-    onFiles,
-    onClearImage,
     showHeader = true,
     expandedPresetChoice = false,
   } = $props<{
@@ -31,13 +23,6 @@
     templatePath: string;
     templateOptions: { path: string; name: string; category: string }[];
     onTemplateChange: (value: string) => void;
-    imageEnabled: boolean;
-    imageLabel: string;
-    fileName: string;
-    hasImage: boolean;
-    isDropActive?: boolean;
-    onFiles: (files?: FileList | null) => void;
-    onClearImage: () => void;
     showHeader?: boolean;
     expandedPresetChoice?: boolean;
   }>();
@@ -51,16 +36,6 @@
   bodyPaddingClass={expandedPresetChoice ? 'px-4 pt-4' : undefined}
   className={expandedPresetChoice ? 'h-full' : undefined}
 >
-  <ImageDropzone
-    label={imageLabel}
-    {fileName}
-    {hasImage}
-    isActive={isDropActive}
-    disabled={!imageEnabled}
-    {onFiles}
-    onClear={onClearImage}
-  />
-
   <AspectSelector {aspects} value={aspectKey} onChange={onAspectChange} />
 
   <StudioScrollRegion className="px-1" scrollable={!expandedPresetChoice}>

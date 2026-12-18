@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TemplateDef, FieldKey } from '@lib/templates';
   import ExportControls from '../controls/ExportControls.svelte';
+  import ImageDropzone from '../controls/ImageDropzone.svelte';
   import SettingsFields from '../controls/SettingsFields.svelte';
   import StudioFooterSection from '../ui/StudioFooterSection.svelte';
   import StudioPanel from '../ui/StudioPanel.svelte';
@@ -10,6 +11,12 @@
     activeTemplate,
     hasField,
     fieldConfig,
+    imageEnabled,
+    imageLabel,
+    fileName,
+    hasImage,
+    onFiles,
+    onClearImage,
     paragraph,
     credit,
     textSize,
@@ -23,6 +30,7 @@
     onGenerate,
     generateDisabled,
     isGenerating,
+    exportError = '',
     showExport = true,
     showHeader = true,
   } = $props<{
@@ -31,6 +39,12 @@
     fieldConfig: <K extends FieldKey>(
       key: K
     ) => Extract<TemplateDef['fields'][number], { key: K }> | undefined;
+    imageEnabled: boolean;
+    imageLabel: string;
+    fileName: string;
+    hasImage: boolean;
+    onFiles: (files?: FileList | null) => void;
+    onClearImage: () => void;
     paragraph: string;
     credit: string;
     textSize: number;
@@ -44,6 +58,7 @@
     onGenerate: () => void;
     generateDisabled: boolean;
     isGenerating: boolean;
+    exportError?: string;
     showExport?: boolean;
     showHeader?: boolean;
   }>();
@@ -53,6 +68,14 @@
   <div class="flex min-h-0 flex-1 flex-col">
     <StudioScrollRegion className="px-1">
       <div class="flex flex-col gap-4 px-1">
+        <ImageDropzone
+          label={imageLabel}
+          {fileName}
+          {hasImage}
+          disabled={!imageEnabled}
+          {onFiles}
+          onClear={onClearImage}
+        />
         <SettingsFields
           {activeTemplate}
           {hasField}
@@ -77,6 +100,7 @@
           {onGenerate}
           disabled={generateDisabled}
           {isGenerating}
+          {exportError}
         />
       </StudioFooterSection>
     {/if}

@@ -2,8 +2,11 @@ import { ASPECTS } from '@lib/aspects';
 import {
   clearImage,
   fieldConfig,
+  handleCreditChange,
+  handleDarkenChange,
+  handleParagraphChange,
+  getActiveSlide,
   getActiveTemplate,
-  getRequiredMissing,
   getTemplateOptions,
   handleAspectChange,
   handleFiles,
@@ -15,51 +18,52 @@ import {
 
 function buildExportState(state: StudioState, onGenerate: () => void) {
   const activeTemplate = getActiveTemplate(state);
-  const requiredMissing = getRequiredMissing(state);
 
   return {
     activeTemplate,
-    generate2x: state.generate2x,
-    onToggleResolution: () => (state.generate2x = !state.generate2x),
+    generate2x: state.project.generate2x,
+    onToggleResolution: () => (state.project.generate2x = !state.project.generate2x),
     onGenerate,
-    generateDisabled: !activeTemplate || requiredMissing || state.isGenerating,
+    generateDisabled: !activeTemplate || state.isGenerating,
     isGenerating: state.isGenerating,
   };
 }
 
 export function buildPresetSidebarProps(state: StudioState) {
+  const slide = getActiveSlide(state);
   return {
     title: 'Preset',
     aspects: ASPECTS,
-    aspectKey: state.aspectKey,
+    aspectKey: state.project.aspectKey,
     onAspectChange: (next: (typeof ASPECTS)[number]['key']) => handleAspectChange(state, next),
-    templatePath: state.templatePath,
+    templatePath: slide.templatePath,
     templateOptions: getTemplateOptions(state),
     onTemplateChange: (next: string) => handleTemplateChange(state, next),
-    imageEnabled: hasField(state, 'bg'),
-    imageLabel: fieldConfig(state, 'bg')?.label ?? 'Background image',
-    fileName: state.fileName,
-    hasImage: !!state.bgDataURL,
-    onFiles: (files?: FileList | null) => handleFiles(state, files),
-    onClearImage: () => clearImage(state),
   };
 }
 
 export function buildSettingsSidebarProps(state: StudioState, onGenerate: () => void) {
   const exportState = buildExportState(state, onGenerate);
+  const slide = getActiveSlide(state);
 
   return {
     activeTemplate: exportState.activeTemplate,
     hasField: (key: Parameters<typeof hasField>[1]) => hasField(state, key),
     fieldConfig: <K extends Parameters<typeof fieldConfig>[1]>(key: K) => fieldConfig(state, key),
-    paragraph: state.paragraph,
-    credit: state.credit,
-    textSize: state.textSize,
-    darken: state.darken,
-    onParagraph: (value: string) => (state.paragraph = value),
-    onCredit: (value: string) => (state.credit = value),
+    imageEnabled: hasField(state, 'bg'),
+    imageLabel: fieldConfig(state, 'bg')?.label ?? 'Background image',
+    fileName: slide.fileName,
+    hasImage: !!slide.bgDataURL,
+    onFiles: (files?: FileList | null) => handleFiles(state, files),
+    onClearImage: () => clearImage(state),
+    paragraph: slide.paragraph,
+    credit: slide.credit,
+    textSize: slide.textSize,
+    darken: slide.darken,
+    onParagraph: (value: string) => handleParagraphChange(state, value),
+    onCredit: (value: string) => handleCreditChange(state, value),
     onTextSize: (value: number) => handleTextSizeChange(state, value),
-    onDarken: (value: number) => (state.darken = value),
+    onDarken: (value: number) => handleDarkenChange(state, value),
     generate2x: exportState.generate2x,
     onToggleResolution: exportState.onToggleResolution,
     onGenerate: exportState.onGenerate,
